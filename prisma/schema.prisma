@@ -1,0 +1,158 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  SCHOOL_ADMIN
+  HR_OFFICER
+  STAFF
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum AttendanceStatus {
+  EARLY
+  ON_TIME
+  LATE
+  VERY_LATE
+  ABSENT
+}
+
+model User {
+  id              String        @id @default(uuid())
+  staffId         String        @unique
+  name            String
+  email           String        @unique
+  phone           String?
+  departmentId    String?
+  department      Department?   @relation(fields: [departmentId], references: [id])
+  position        String?
+  employmentDate  DateTime      @default(now())
+  status          AccountStatus @default(ACTIVE)
+  role            Role          @default(STAFF)
+  avatarUrl       String?
+  passwordHash    String
+  enrolledFace    String?       // Base64 or URL of enrolled biometric face template
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  attendance      Attendance[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+  loginHistory    LoginHistory[]
+
+  @@index([staffId])
+  @@index([email])
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  code      String   @unique
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+model Attendance {
+  id               String           @id @default(uuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date             DateTime         // Date of the attendance (YYYY-MM-DD)
+  checkInTime      DateTime?
+  checkOutTime     DateTime?
+  checkInCoords    String?          // "lat,lng"
+  checkOutCoords   String?          // "lat,lng"
+  checkInStatus    AttendanceStatus?
+  checkOutStatus   String?          // "NORMAL", "OVERTIME", "EARLY_LEAVE"
+  totalHours       Float?
+  verificationFace Boolean          @default(false)
+  verificationGPS  Boolean          @default(false)
+  device           String?
+  browser          String?
+  notes            String?
+  createdAt        DateTime         @default(now())
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([date])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   // "SUCCESS", "WARNING", "ALERT", "INFO"
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String
+  ip        String?
+  device    String?
+  browser   String?
+  timestamp DateTime @default(now())
+
+  @@index([userId])
+  @@index([timestamp])
+}
+
+model LoginHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String   // "SUCCESS", "FAILED_PASSWORD", "FAILED_ROLE", "SUSPENDED"
+  ip        String?
+  device    String?
+  browser   String?
+  timestamp DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AttendancePolicy {
+  id                      String   @id @default(uuid())
+  name                    String   @default("Default School Attendance Policy")
+  gracePeriodMinutes      Int      @default(15)
+  geofenceLat             Float    @default(6.5244)  // School Latitude
+  geofenceLng             Float    @default(3.3792)  // School Longitude
+  geofenceRadiusMeters    Float    @default(200.0)   // School geofence radius
+  workStartHour           String   @default("08:00")
+  workEndHour             String   @default("16:00")
+  requireFaceVerification Boolean  @default(true)
+  requireGPSVerification  Boolean  @default(true)
+  requireLiveness         Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model SchoolSetting {
+  id        String   @id @default(uuid())
+  name      String   @default("IAOVA International Academy")
+  address   String   @default("101 Education Way, Suite A")
+  website   String   @default("https://iaova.edu")
+  email     String   @default("info@iaova.edu")
+  phone     String   @default("+1 (555) 019-9238")
+  updatedAt DateTime @updatedAt
+}

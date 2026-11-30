@@ -1,0 +1,9 @@
+{
+  "name": "IAOVA Attendance & Workforce Management System",
+  "description": "Premium, enterprise-grade attendance and workforce management system for schools and institutions, featuring AI face verification, GPS geofencing, role-based dashboards, maps, audits, and custom reports.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
